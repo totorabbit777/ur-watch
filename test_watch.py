@@ -1,4 +1,7 @@
+import json
 import unittest
+import urllib.error
+from unittest import mock
 from datetime import datetime, timedelta, timezone
 import watch
 
@@ -121,12 +124,70 @@ class T(unittest.TestCase):
         watch.fetch_rooms(post, "40_2260")
         self.assertEqual([c["tdfk"] for c in post.calls], ["13", "14"])
 
-    def test_message_chunking_under_limit(self):
+    def test_many_rooms_single_note(self):
         rows = [room("R%03d" % i) for i in range(60)]
         _, notes, _, _ = watch.run_once(D, fake({"40_2260": rows}), {}, T0)
-        self.assertGreater(len(notes), 1)
-        for m in notes:
-            self.assertLessEqual(len(m.encode("utf-8")), 4096)
+        self.assertEqual(len(notes), 1)
+        self.assertIn("60件", notes[0].split("\n\n")[0])
+
+    def test_send_issue_request(self):
+        seen = {}
+
+        class Resp:
+            status = 201
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        def fake_open(req, timeout=0):
+            seen["req"] = req
+            return Resp()
+
+        with mock.patch("urllib.request.urlopen", fake_open):
+            watch.send_issue("u/r", "tok", "【T】1件\n\n**本文** [詳細](http://x)")
+        req = seen["req"]
+        self.assertEqual(req.full_url, "https://api.github.com/repos/u/r/issues")
+        self.assertEqual(req.get_header("Authorization"), "Bearer tok")
+        body = json.loads(req.data.decode("utf-8"))
+        self.assertEqual(body["title"], "【T】1件")
+        self.assertIn("本文", body["body"])
+
+    def test_send_issue_title_only_and_truncation(self):
+        seen = []
+
+        class Resp:
+            status = 201
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        with mock.patch("urllib.request.urlopen", lambda req, timeout=0: (seen.append(req), Resp())[1]):
+            watch.send_issue("u/r", "tok", "タイトルのみ")
+            watch.send_issue("u/r", "tok", "T\n\n" + "あ" * 70000)
+        self.assertEqual(json.loads(seen[0].data)["body"], "タイトルのみ")
+        self.assertEqual(len(json.loads(seen[1].data)["body"]), watch.MAX_BODY)
+
+    def test_send_issue_http_error_raises(self):
+        err = urllib.error.HTTPError("u", 403, "Forbidden", {}, None)
+        with mock.patch("urllib.request.urlopen", side_effect=err):
+            with self.assertRaises(urllib.error.HTTPError):
+                watch.send_issue("u/r", "tok", "T\n\nbody")
+
+    def test_send_issue_unexpected_status_raises(self):
+        class Resp:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        with mock.patch("urllib.request.urlopen", lambda req, timeout=0: Resp()):
+            with self.assertRaises(RuntimeError):
+                watch.send_issue("u/r", "tok", "T\n\nbody")
+
+    def test_github_target_requires_both_env(self):
+        with mock.patch.dict("os.environ", {}, clear=True):
+            self.assertIsNone(watch.github_target())
+        with mock.patch.dict("os.environ", {"GITHUB_TOKEN": "t"}, clear=True):
+            self.assertIsNone(watch.github_target())
+        with mock.patch.dict("os.environ", {"GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": "u/r"}, clear=True):
+            self.assertEqual(watch.github_target(), ("u/r", "t"))
 
     def test_room_without_id_skipped(self):
         got = watch.fetch_rooms(lambda p, d: [{"name": "x"}, room("A")], "40_2260")

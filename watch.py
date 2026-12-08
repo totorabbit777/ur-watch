@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# UR賃貸 空室ウォッチャー: 3LDK以上の新着空室を企業微信グループに通知する
+# UR賃貸 空室ウォッチャー: 3LDK以上の新着空室をGitHub Issueで通知する
 import argparse
 import csv
 import fcntl
@@ -20,9 +20,8 @@ JST = timezone(timedelta(hours=9))
 PAGE = 10
 MAX_ROOMS = 200
 TARGET_RE = re.compile(r"^(3LDK|[4-9])")  # 3LDK以上: 3LDK, 4K, 4DK, 4LDK...(3DKは対象外)
-PLACEHOLDER = "PASTE_WEBHOOK_URL_HERE"
 ALERT_INTERVAL = 6 * 3600
-MAX_BYTES = 3800
+MAX_BODY = 60000  # Issue本文の上限は65536文字
 
 
 def p(name):
@@ -96,15 +95,8 @@ def fmt_room(d, r):
                     ar=r["area"], fl=r["floor"], rent=r["rent"], fee=r["fee"], u=r["url"]))
 
 
-def chunk_messages(title, lines):
-    msgs, cur = [], title
-    for ln in lines:
-        if len((cur + "\n\n" + ln).encode("utf-8")) > MAX_BYTES and cur != title:
-            msgs.append(cur)
-            cur = title + "（続き）"
-        cur = cur + "\n\n" + ln
-    msgs.append(cur)
-    return msgs
+def build_note(title, lines):
+    return title + "".join("\n\n" + ln for ln in lines)
 
 
 def run_once(danchi, post, state, now):
@@ -146,10 +138,10 @@ def run_once(danchi, post, state, now):
     if first_run:
         lines = [fmt_room(by_id[k.split(":")[0]], cur[k]) for k in sorted(matches_now)]
         title = "【UR空室ウォッチ】監視開始: 現在の3LDK以上の空室 {}件".format(len(lines))
-        notes += chunk_messages(title, lines) if lines else [title]
+        notes.append(build_note(title, lines))
     elif new_match:
         lines = [fmt_room(by_id[k.split(":")[0]], cur[k]) for k in sorted(new_match)]
-        notes += chunk_messages("【UR新着空室】3LDK以上 {}件".format(len(lines)), lines)
+        notes.append(build_note("【UR新着空室】3LDK以上 {}件".format(len(lines)), lines))
     new_state = dict(state)
     new_state["rooms"] = cur
     need_alert = len(failed) * 2 >= len(danchi) and len(danchi) > 0
@@ -164,13 +156,20 @@ def run_once(danchi, post, state, now):
     return new_state, notes, events, stats
 
 
-def send_wecom(url, content):
-    payload = json.dumps({"msgtype": "markdown", "markdown": {"content": content}}).encode("utf-8")
-    req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+def send_issue(repo, token, note):
+    """note の1行目をIssueタイトル、残りを本文にしてIssueを作成する。失敗時は例外。"""
+    title, _, body = note.partition("\n\n")
+    payload = json.dumps({"title": title[:250], "body": body[:MAX_BODY] or title}).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.github.com/repos/{}/issues".format(repo), data=payload,
+        headers={"Authorization": "Bearer " + token,
+                 "Accept": "application/vnd.github+json",
+                 "X-GitHub-Api-Version": "2022-11-28",
+                 "User-Agent": "ur-watch/1.0",
+                 "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=20) as r:
-        res = json.loads(r.read().decode("utf-8"))
-    if res.get("errcode") != 0:
-        raise RuntimeError("wecom error: {}".format(res.get("errmsg")))
+        if r.status != 201:
+            raise RuntimeError("github error: HTTP {}".format(r.status))
 
 
 def append_csv(path, header, rows):
@@ -197,23 +196,21 @@ def save_json(path, obj):
     os.replace(tmp, path)
 
 
-def webhook_url():
-    url = os.environ.get("WECOM_WEBHOOK") or load_json(p("config.json"), {}).get("webhook_url", "")
-    if not url or url == PLACEHOLDER or not url.startswith("https://qyapi.weixin.qq.com/"):
-        return None
-    return url
+def github_target():
+    repo, token = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_TOKEN")
+    return (repo, token) if repo and token else None
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--test", action="store_true", help="企業微信にテストメッセージを送る")
+    ap.add_argument("--test", action="store_true", help="GitHub Issueにテストメッセージを作成する")
     ap.add_argument("--dry-run", action="store_true", help="取得して表示するだけ(送信・保存なし)")
     a = ap.parse_args()
     if a.test:
-        url = webhook_url()
-        if not url:
-            sys.exit("config.json の webhook_url を設定してください")
-        send_wecom(url, "【UR空室ウォッチ】テスト送信です")
+        tgt = github_target()
+        if not tgt:
+            sys.exit("環境変数 GITHUB_REPOSITORY と GITHUB_TOKEN を設定してください")
+        send_issue(*tgt, "【UR空室ウォッチ】テスト送信です")
         print("sent")
         return
     lock = open(p(".lock"), "w")
@@ -232,11 +229,11 @@ def main():
         for m in notes:
             print("---\n" + m)
         return
-    url = webhook_url()
-    if notes and not url:
-        sys.exit("config.json の webhook_url が未設定のため通知できません(stateは更新しません)")
+    tgt = github_target()
+    if notes and not tgt:
+        sys.exit("GITHUB_REPOSITORY / GITHUB_TOKEN が未設定のため通知できません(stateは更新しません)")
     for m in notes:
-        send_wecom(url, m)  # 失敗したら例外で終了 → stateを更新しないので次回再送される
+        send_issue(*tgt, m)  # 失敗したら例外で終了 → stateを更新しないので次回再送される
     save_json(p("state.json"), ns)
     append_csv(p("log.csv"), ["time", "ok", "failed", "rooms", "match", "new_match"],
                [[now.isoformat(timespec="seconds"), st["ok"], st["failed"], st["rooms"], st["match"], st["new_match"]]])
