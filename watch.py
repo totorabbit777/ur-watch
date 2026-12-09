@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# UR賃貸 空室ウォッチャー: 3LDK以上の新着空室をGitHub Issueで通知する
+# UR賃貸 空室ウォッチャー: 床面積60㎡以上の新着・消滅をGitHub Issueで通知する
 import argparse
 import csv
 import fcntl
@@ -19,7 +19,7 @@ SITE = "https://www.ur-net.go.jp"
 JST = timezone(timedelta(hours=9))
 PAGE = 10
 MAX_ROOMS = 200
-TARGET_RE = re.compile(r"^(3LDK|[4-9])")  # 3LDK以上: 3LDK, 4K, 4DK, 4LDK...(3DKは対象外)
+MIN_AREA = 60  # 監視対象: 床面積60㎡以上(間取りは問わない)
 ALERT_INTERVAL = 6 * 3600
 MAX_BODY = 60000  # Issue本文の上限は65536文字
 
@@ -84,8 +84,14 @@ def room_info(r):
     }
 
 
+def area_of(info):
+    m = re.match(r"\s*(\d+(?:\.\d+)?)", info["area"])
+    return float(m.group(1)) if m else None
+
+
 def is_match(info):
-    return bool(TARGET_RE.match(info["type"]))
+    a = area_of(info)
+    return a is not None and a >= MIN_AREA
 
 
 def fmt_room(d, r):
@@ -95,14 +101,40 @@ def fmt_room(d, r):
                     ar=r["area"], fl=r["floor"], rent=r["rent"], fee=r["fee"], u=r["url"]))
 
 
+def fmt_duration(minutes):
+    minutes = int(minutes)
+    if minutes < 60:
+        return "{}分".format(minutes)
+    h, m = divmod(minutes, 60)
+    if h < 24:
+        return "{}時間{}分".format(h, m)
+    d, h = divmod(h, 24)
+    return "{}日{}時間".format(d, h)
+
+
+def gone_minutes(v, now):
+    return (now - datetime.fromisoformat(v["first_seen"])).total_seconds() / 60
+
+
+def fmt_gone(d, v, now):
+    mins = "{}分".format(d["min"]) if d["min"] == d["max"] else "{}〜{}分".format(d["min"], d["max"])
+    dur = fmt_duration(gone_minutes(v, now))
+    span = "{}以上（監視開始前から公開中）".format(dur) if v["baseline"] else "約{}".format(dur)
+    first = v["first_seen"][5:16].replace("T", " ")
+    return ("**{n}**（{w}・川崎駅まで{m}）\n{rn} {t} {ar} {fl} 家賃{rent}\n公開期間: {sp}\n発見: {f} ／ 消滅確認: {g}"
+            .format(n=d["name"], w=d["ward"], m=mins, rn=v["name"], t=v["type"], ar=v["area"],
+                    fl=v["floor"], rent=v["rent"], sp=span, f=first, g=now.strftime("%m-%d %H:%M")))
+
+
 def build_note(title, lines):
     return title + "".join("\n\n" + ln for ln in lines)
 
 
 def run_once(danchi, post, state, now):
-    """戻り値: (新しいstate, 通知メッセージのリスト, events, stats)"""
+    """戻り値: (新しいstate, 通知メッセージのリスト, events, stats, lifetimes)"""
     prev = state.get("rooms", {})
     first_run = "rooms" not in state
+    scanned = set(state.get("scanned", []))
     cur, events = {}, []
     ok_ids, failed = [], []
     for d in danchi:
@@ -120,40 +152,57 @@ def run_once(danchi, post, state, now):
             key = did + ":" + r["id"]
             old = prev.get(key)
             r["first_seen"] = old["first_seen"] if old else now.isoformat(timespec="seconds")
+            # 監視開始前(または団地を監視に追加する前)から公開されていた可能性がある部屋は基線扱い
+            r["baseline"] = old["baseline"] if old else did not in scanned
             cur[key] = r
         time.sleep(post.delay if hasattr(post, "delay") else 0)
     by_id = {d["id"]: d for d in danchi}
     ok = set(ok_ids)
     appeared = [k for k in cur if k not in prev and k.split(":")[0] in ok]
-    gone = [k for k in prev if k not in cur]
+    gone = [k for k in prev if k not in cur and k.split(":")[0] in ok]
     for k in appeared:
         events.append((now, "appear", k, by_id[k.split(":")[0]]["name"], cur[k]["type"], cur[k]["rent"], is_match(cur[k])))
     for k in gone:
         v = prev[k]
         did = k.split(":")[0]
-        events.append((now, "disappear", k, by_id.get(did, {}).get("name", did), v["type"], v["rent"], is_match(v)))
+        events.append((now, "disappear", k, by_id[did]["name"], v["type"], v["rent"], is_match(v)))
     matches_now = [k for k in cur if is_match(cur[k])]
     new_match = [k for k in appeared if is_match(cur[k])]
+    gone_match = sorted(k for k in gone if is_match(prev[k]))
+    lifetimes = [[now.isoformat(timespec="seconds"), by_id[k.split(":")[0]]["name"], k, prev[k]["type"],
+                  prev[k]["area"], prev[k]["rent"], prev[k]["first_seen"],
+                  int(gone_minutes(prev[k], now)), prev[k]["baseline"]] for k in gone_match]
     notes = []
     if first_run:
-        lines = [fmt_room(by_id[k.split(":")[0]], cur[k]) for k in sorted(matches_now)]
-        title = "【UR空室ウォッチ】監視開始: 現在の3LDK以上の空室 {}件".format(len(lines))
-        notes.append(build_note(title, lines))
+        lines = ["60㎡以上の新着空室と、公開終了（消滅）をこのリポジトリのIssueでお知らせします。"]
+        lines += [fmt_room(by_id[k.split(":")[0]], cur[k]) for k in sorted(matches_now)]
+        notes.append(build_note("🔵【UR空室ウォッチ】監視開始: 現在の60㎡以上の空室 {}件".format(len(matches_now)), lines))
     elif new_match:
-        lines = [fmt_room(by_id[k.split(":")[0]], cur[k]) for k in sorted(new_match)]
-        notes.append(build_note("【UR新着空室】3LDK以上 {}件".format(len(lines)), lines))
+        lines = []
+        for k in sorted(new_match):
+            ln = fmt_room(by_id[k.split(":")[0]], cur[k])
+            if cur[k]["baseline"]:
+                ln += "\n※監視に追加する前から公開されていた可能性があります"
+            lines.append(ln)
+        notes.append(build_note("🟢【UR新着】60㎡以上 {}件".format(len(lines)), lines))
+    if gone_match:
+        lines = [fmt_gone(by_id[k.split(":")[0]], prev[k], now) for k in gone_match]
+        lines.append("※申込済みか取り下げかは判別できません。公開期間には確認間隔（約30分）程度の誤差があります。")
+        notes.append(build_note("🔴【UR消滅】60㎡以上 {}件（公開期間つき）".format(len(gone_match)), lines))
     new_state = dict(state)
     new_state["rooms"] = cur
+    new_state["scanned"] = sorted(scanned | ok)
     need_alert = len(failed) * 2 >= len(danchi) and len(danchi) > 0
     if need_alert and now.timestamp() - state.get("alert_ts", 0) > ALERT_INTERVAL:
-        notes.append("【UR空室ウォッチ】取得エラー: {}/{}団地で失敗。最初のエラー: {}".format(
+        notes.append("⚠️【UR空室ウォッチ】取得エラー: {}/{}団地で失敗。最初のエラー: {}".format(
             len(failed), len(danchi), failed[0][1]))
         new_state["alert_ts"] = now.timestamp()
     if not need_alert:
         new_state.pop("alert_ts", None)
     stats = {"ok": len(ok_ids), "failed": len(failed), "rooms": len(cur),
-             "match": len(matches_now), "new_match": len(new_match), "failed_list": failed}
-    return new_state, notes, events, stats
+             "match": len(matches_now), "new_match": len(new_match), "gone_match": len(gone_match),
+             "failed_list": failed}
+    return new_state, notes, events, stats, lifetimes
 
 
 def send_issue(repo, token, note):
@@ -223,7 +272,7 @@ def main():
     state = load_json(p("state.json"), {})
     now = now_jst()
     post_form.delay = 1.0
-    ns, notes, events, st = run_once(danchi, post_form, state, now)
+    ns, notes, events, st, lifetimes = run_once(danchi, post_form, state, now)
     print(now.isoformat(timespec="seconds"), st)
     if a.dry_run:
         for m in notes:
@@ -237,6 +286,10 @@ def main():
     save_json(p("state.json"), ns)
     append_csv(p("log.csv"), ["time", "ok", "failed", "rooms", "match", "new_match"],
                [[now.isoformat(timespec="seconds"), st["ok"], st["failed"], st["rooms"], st["match"], st["new_match"]]])
+    if lifetimes:
+        append_csv(p("lifetimes.csv"),
+                   ["gone_detected", "danchi", "key", "type", "area", "rent", "first_seen", "minutes_public", "baseline"],
+                   lifetimes)
     if events:
         append_csv(p("events.csv"), ["time", "event", "key", "danchi", "type", "rent", "match"],
                    [[e[0].isoformat(timespec="seconds")] + list(e[1:]) for e in events])

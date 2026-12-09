@@ -11,8 +11,8 @@ D = [{"id": "40_2260", "name": "つぐみ台", "ward": "川崎市多摩区", "mi
      {"id": "20_3330", "name": "蒲田駅前ハイツ", "ward": "大田区", "min": 9, "max": 9}]
 
 
-def room(i, typ="3LDK", rent="114,800円"):
-    return {"id": i, "name": i + "号室", "type": typ, "floorspace": "78&#13217;", "floor": "5階",
+def room(i, typ="3LDK", rent="114,800円", area="78"):
+    return {"id": i, "name": i + "号室", "type": typ, "floorspace": area + "&#13217;", "floor": "5階",
             "rent": rent, "commonfee": "（5,600円）", "urlDetail": "/chintai/x_room.html?JKSS=" + i}
 
 
@@ -34,70 +34,76 @@ def fake(table, fail=()):
 
 
 class T(unittest.TestCase):
-    def test_match_rule(self):
-        for t, exp in [("3LDK", True), ("3LDK+S", True), ("4K", True), ("4DK", True), ("4LDK", True),
-                       ("3DK", False), ("2LDK", False), ("1K", False), ("", False)]:
-            self.assertEqual(watch.is_match({"type": t}), exp, t)
+    def test_match_rule_by_area(self):
+        for a, exp in [("60㎡", True), ("59.9㎡", False), ("76㎡", True), ("60.5㎡", True), ("45㎡", False),
+                       ("", False), ("㎡", False), (" 61㎡", True)]:
+            self.assertEqual(watch.is_match({"area": a}), exp, a)
+
+    def test_layout_is_ignored(self):
+        self.assertTrue(watch.is_match({"area": "65㎡", "type": "2LDK"}))
+        self.assertTrue(watch.is_match({"area": "65㎡", "type": "3DK"}))
+        self.assertFalse(watch.is_match({"area": "50㎡", "type": "4LDK"}))
 
     def test_first_run_summary_and_zero(self):
-        _, notes, _, st = watch.run_once(D, fake({}), {}, T0)
+        _, notes, _, st, _ = watch.run_once(D, fake({}), {}, T0)
         self.assertEqual(len(notes), 1)
         self.assertIn("0件", notes[0])
-        _, notes, _, st = watch.run_once(D, fake({"40_2260": [room("000040503")]}), {}, T0)
+        _, notes, _, st, _ = watch.run_once(D, fake({"40_2260": [room("000040503")]}), {}, T0)
         self.assertIn("1件", notes[0])
         self.assertIn("114,800円", notes[0])
         self.assertIn("78㎡", notes[0])
         self.assertIn("共益費5,600円", notes[0])
 
     def test_only_new_matching_notified(self):
-        s, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), {}, T0)
+        s, _, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), {}, T0)
         # 変化なし -> 通知なし
-        s2, notes, ev, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), s, T0)
+        s2, notes, ev, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), s, T0)
         self.assertEqual(notes, [])
         self.assertEqual(ev, [])
         # 3LDK追加 + 2LDK追加 -> 3LDKのみ通知、eventsは両方
-        s3, notes, ev, st = watch.run_once(D, fake({"40_2260": [room("A"), room("B"), room("C", "2LDK")]}), s2, T0)
+        s3, notes, ev, st, _ = watch.run_once(D, fake({"40_2260": [room("A"), room("B"), room("C", "2LDK", area="45")]}), s2, T0)
         self.assertEqual(len(notes), 1)
         self.assertIn("B号室", notes[0])
         self.assertNotIn("C号室", notes[0])
         self.assertEqual(len(ev), 2)
         self.assertEqual(st["new_match"], 1)
 
-    def test_disappear_logged_not_notified(self):
-        s, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), {}, T0)
-        _, notes, ev, _ = watch.run_once(D, fake({}), s, T0)
+    def test_disappear_of_small_room_logged_not_notified(self):
+        s, _, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A", area="45")]}), {}, T0)
+        _, notes, ev, _, lt = watch.run_once(D, fake({}), s, T0 + timedelta(hours=1))
         self.assertEqual(notes, [])
+        self.assertEqual(lt, [])
         self.assertEqual([e[1] for e in ev], ["disappear"])
 
     def test_readded_room_notified_again(self):
-        s, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), {}, T0)
-        s, _, _, _ = watch.run_once(D, fake({}), s, T0)
-        _, notes, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), s, T0)
+        s, _, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), {}, T0)
+        s, _, _, _, _ = watch.run_once(D, fake({}), s, T0)
+        _, notes, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), s, T0)
         self.assertEqual(len(notes), 1)
 
     def test_failure_keeps_previous_and_no_false_new(self):
         D3 = D + [{"id": "40_1510", "name": "鶴見町", "ward": "横浜市鶴見区", "min": 11, "max": 11}]
-        s, _, _, _ = watch.run_once(D3, fake({"40_2260": [room("A")]}), {}, T0)
-        s2, notes, ev, st = watch.run_once(D3, fake({"40_2260": [room("A")]}, fail=("40_2260",)), s, T0)
+        s, _, _, _, _ = watch.run_once(D3, fake({"40_2260": [room("A")]}), {}, T0)
+        s2, notes, ev, st, _ = watch.run_once(D3, fake({"40_2260": [room("A")]}, fail=("40_2260",)), s, T0)
         self.assertEqual(notes, [])
         self.assertEqual(ev, [])  # 失敗した団地の部屋は消えた扱いにしない
         self.assertIn("40_2260:A", s2["rooms"])
         self.assertEqual(st["failed"], 1)
         # 復旧後に同じ部屋が新着扱いにならない
-        _, notes, _, _ = watch.run_once(D3, fake({"40_2260": [room("A")]}), s2, T0)
+        _, notes, _, _, _ = watch.run_once(D3, fake({"40_2260": [room("A")]}), s2, T0)
         self.assertEqual(notes, [])
 
     def test_alert_when_half_fail_and_rate_limited(self):
-        s, _, _, _ = watch.run_once(D, fake({}), {}, T0)
+        s, _, _, _, _ = watch.run_once(D, fake({}), {}, T0)
         allfail = fake({}, fail=("40_2260", "20_3330"))
-        s, notes, _, _ = watch.run_once(D, allfail, s, T0)
+        s, notes, _, _, _ = watch.run_once(D, allfail, s, T0)
         self.assertEqual(len(notes), 1)
         self.assertIn("取得エラー", notes[0])
-        s, notes, _, _ = watch.run_once(D, allfail, s, T0 + timedelta(minutes=30))
+        s, notes, _, _, _ = watch.run_once(D, allfail, s, T0 + timedelta(minutes=30))
         self.assertEqual(notes, [])  # 6時間以内は再通知しない
-        s, notes, _, _ = watch.run_once(D, allfail, s, T0 + timedelta(hours=7))
+        s, notes, _, _, _ = watch.run_once(D, allfail, s, T0 + timedelta(hours=7))
         self.assertEqual(len(notes), 1)
-        s, notes, _, _ = watch.run_once(D, fake({}), s, T0 + timedelta(hours=8))
+        s, notes, _, _, _ = watch.run_once(D, fake({}), s, T0 + timedelta(hours=8))
         self.assertNotIn("alert_ts", s)
 
     def test_paging_over_10_rooms(self):
@@ -126,7 +132,7 @@ class T(unittest.TestCase):
 
     def test_many_rooms_single_note(self):
         rows = [room("R%03d" % i) for i in range(60)]
-        _, notes, _, _ = watch.run_once(D, fake({"40_2260": rows}), {}, T0)
+        _, notes, _, _, _ = watch.run_once(D, fake({"40_2260": rows}), {}, T0)
         self.assertEqual(len(notes), 1)
         self.assertIn("60件", notes[0].split("\n\n")[0])
 
@@ -188,6 +194,90 @@ class T(unittest.TestCase):
             self.assertIsNone(watch.github_target())
         with mock.patch.dict("os.environ", {"GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": "u/r"}, clear=True):
             self.assertEqual(watch.github_target(), ("u/r", "t"))
+
+    def test_first_run_intro_and_everything_baseline(self):
+        s, notes, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A"), room("B", area="45")]}), {}, T0)
+        self.assertIn("お知らせします", notes[0])
+        self.assertTrue(all(r["baseline"] for r in s["rooms"].values()))
+        self.assertEqual(s["scanned"], sorted(d["id"] for d in D))
+
+    def test_gone_baseline_room_creates_issue_and_lifetime(self):
+        s, _, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), {}, T0)
+        T1 = T0 + timedelta(hours=3, minutes=30)
+        s2, notes, ev, _, lt = watch.run_once(D, fake({}), s, T1)
+        self.assertEqual(len(notes), 1)
+        self.assertIn("消滅", notes[0].split("\n\n")[0])
+        self.assertIn("3時間30分以上（監視開始前から公開中）", notes[0])
+        self.assertIn("判別できません", notes[0])
+        self.assertEqual(len(lt), 1)
+        self.assertEqual(lt[0][1:], ["つぐみ台", "40_2260:A", "3LDK", "78㎡", "114,800円",
+                                     T0.isoformat(timespec="seconds"), 210, True])
+        self.assertNotIn("40_2260:A", s2["rooms"])
+
+    def test_gone_room_seen_after_start_is_not_baseline(self):
+        s, _, _, _, _ = watch.run_once(D, fake({}), {}, T0)
+        s, notes, _, _, _ = watch.run_once(D, fake({"40_2260": [room("B")]}), s, T0 + timedelta(hours=1))
+        self.assertFalse(s["rooms"]["40_2260:B"]["baseline"])
+        self.assertEqual(len(notes), 1)
+        self.assertNotIn("監視に追加する前", notes[0])
+        _, notes, _, _, lt = watch.run_once(D, fake({}), s, T0 + timedelta(hours=1, minutes=45))
+        self.assertIn("公開期間: 約45分", notes[0])
+        self.assertEqual((lt[0][7], lt[0][8]), (45, False))
+
+    def test_rooms_of_newly_watched_danchi_are_baseline(self):
+        s, _, _, _, _ = watch.run_once(D[:1], fake({}), {}, T0)
+        s2, notes, _, _, _ = watch.run_once(D, fake({"20_3330": [room("X")]}), s, T0 + timedelta(hours=1))
+        self.assertTrue(s2["rooms"]["20_3330:X"]["baseline"])
+        self.assertEqual(len(notes), 1)
+        self.assertIn("監視に追加する前から公開されていた可能性", notes[0])
+
+    def test_reappeared_room_is_not_baseline_and_restarts_clock(self):
+        s, _, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), {}, T0)
+        s, _, _, _, _ = watch.run_once(D, fake({}), s, T0 + timedelta(hours=1))
+        T2 = T0 + timedelta(hours=2)
+        s, _, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), s, T2)
+        r = s["rooms"]["40_2260:A"]
+        self.assertFalse(r["baseline"])
+        self.assertEqual(r["first_seen"], T2.isoformat(timespec="seconds"))
+
+    def test_failed_danchi_never_counts_as_gone(self):
+        D3 = D + [{"id": "40_1510", "name": "鶴見町", "ward": "横浜市鶴見区", "min": 11, "max": 11}]
+        s, _, _, _, _ = watch.run_once(D3, fake({"40_2260": [room("A")]}), {}, T0)
+        _, notes, ev, _, lt = watch.run_once(D3, fake({}, fail=("40_2260",)), s, T0 + timedelta(hours=1))
+        self.assertEqual((notes, ev, lt), ([], [], []))
+
+    def test_danchi_removed_from_watchlist_is_not_a_disappearance(self):
+        s, _, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), {}, T0)
+        s2, notes, ev, _, lt = watch.run_once(D[1:], fake({}), s, T0 + timedelta(hours=1))
+        self.assertEqual((notes, ev, lt), ([], [], []))
+        self.assertNotIn("40_2260:A", s2["rooms"])
+
+    def test_new_and_gone_in_same_run_make_two_issues_new_first(self):
+        s, _, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), {}, T0)
+        _, notes, _, st, lt = watch.run_once(D, fake({"40_2260": [room("B")]}), s, T0 + timedelta(hours=2))
+        self.assertEqual(len(notes), 2)
+        self.assertIn("新着", notes[0].split("\n\n")[0])
+        self.assertIn("消滅", notes[1].split("\n\n")[0])
+        self.assertEqual((st["new_match"], st["gone_match"], len(lt)), (1, 1, 1))
+
+    def test_issue_titles_have_marker_symbols(self):
+        s, first, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), {}, T0)
+        self.assertTrue(first[0].startswith("🔵"))
+        s, added, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A"), room("B")]}), s, T0 + timedelta(hours=1))
+        self.assertTrue(added[0].startswith("🟢"))
+        s, gone, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), s, T0 + timedelta(hours=2))
+        self.assertTrue(gone[0].startswith("🔴"))
+        _, alert, _, _, _ = watch.run_once(D, fake({}, fail=("40_2260", "20_3330")), s, T0 + timedelta(hours=3))
+        self.assertTrue(alert[0].startswith("⚠️"))
+
+    def test_fmt_duration(self):
+        for m, exp in [(0, "0分"), (5, "5分"), (59, "59分"), (60, "1時間0分"), (150, "2時間30分"),
+                       (1380, "23時間0分"), (1440, "1日0時間"), (1500, "1日1時間")]:
+            self.assertEqual(watch.fmt_duration(m), exp, m)
+
+    def test_room_with_unreadable_area_is_ignored(self):
+        _, notes, _, st, _ = watch.run_once(D, fake({"40_2260": [room("A", area="")]}), {"rooms": {}}, T0)
+        self.assertEqual((notes, st["match"]), ([], 0))
 
     def test_room_without_id_skipped(self):
         got = watch.fetch_rooms(lambda p, d: [{"name": "x"}, room("A")], "40_2260")
