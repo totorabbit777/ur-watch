@@ -16,7 +16,7 @@ concurrency:
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -31,6 +31,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python watch.py
+
+      - name: Save detail page snapshots
+        continue-on-error: true
+        run: |
+          if [ -f pending_snapshots.json ]; then
+            pip install playwright
+            playwright install --with-deps chromium
+            python snapshot_pages.py
+          fi
 
       - name: Save state and logs
         run: |

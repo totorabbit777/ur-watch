@@ -5,3 +5,4 @@ __pycache__/
 *.tmp
 launchd.*.log
 com.urwatch.plist
+pending_snapshots.json

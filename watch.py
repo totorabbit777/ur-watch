@@ -22,6 +22,8 @@ MAX_ROOMS = 200
 MIN_AREA = 60  # 監視対象: 床面積60㎡以上(間取りは問わない)
 ALERT_INTERVAL = 6 * 3600
 MAX_BODY = 60000  # Issue本文の上限は65536文字
+SNAP_DIR = "snapshots"  # 新着空室の詳細ページのスナップショット置き場
+PENDING = "pending_snapshots.json"  # ブラウザでの保存待ち一覧(コミットしない)
 
 
 def p(name):
@@ -205,6 +207,53 @@ def run_once(danchi, post, state, now):
     return new_state, notes, events, stats, lifetimes
 
 
+def snapshot_dir(now, key):
+    return "{}/{}/{}_{}".format(SNAP_DIR, now.strftime("%Y-%m-%d"), now.strftime("%H%M"), key.replace(":", "_"))
+
+
+def new_match_targets(prev_state, new_state, now):
+    """今回新しく現れた60㎡以上の部屋のスナップショット対象。初回(監視開始時)は対象外。"""
+    if "rooms" not in prev_state:
+        return []
+    prev = prev_state["rooms"]
+    out = []
+    for k in sorted(new_state.get("rooms", {})):
+        info = new_state["rooms"][k]
+        if k not in prev and is_match(info):
+            out.append({"key": k, "dir": snapshot_dir(now, k), "url": info["url"], "info": info})
+    return out
+
+
+def add_snapshot_links(notes, targets, repo, branch="main"):
+    """新着Issue(🟢)の末尾にスナップショットへのリンクを足す。コミット後に表示される。"""
+    if not targets:
+        return notes
+    lines = ["スナップショット（保存後に表示されます）:"]
+    lines += ["- {}: https://github.com/{}/tree/{}/{}".format(t["info"]["name"], repo, branch, t["dir"])
+              for t in targets]
+    out = []
+    for n in notes:
+        out.append(n + "\n\n" + "\n".join(lines) if n.startswith("🟢") else n)
+    return out
+
+
+def write_snapshots(targets, now):
+    """APIで得た部屋情報を保存し、ブラウザでの保存待ち一覧を書く。失敗しても監視は止めない。"""
+    pending = []
+    for t in targets:
+        try:
+            os.makedirs(p(t["dir"]), exist_ok=True)
+            save_json(p(t["dir"] + "/info.json"),
+                      {"captured_at": now.isoformat(timespec="seconds"), "key": t["key"],
+                       "url": t["url"], "room": t["info"]})
+            pending.append({"key": t["key"], "dir": t["dir"], "url": t["url"]})
+        except Exception as e:  # noqa
+            print("snapshot info failed:", t["key"], e)
+    if pending:
+        save_json(p(PENDING), pending)
+    return pending
+
+
 def send_issue(repo, token, note):
     """note の1行目をIssueタイトル、残りを本文にしてIssueを作成する。失敗時は例外。"""
     title, _, body = note.partition("\n\n")
@@ -277,13 +326,19 @@ def main():
     if a.dry_run:
         for m in notes:
             print("---\n" + m)
+        for t in new_match_targets(state, ns, now):
+            print("snapshot:", t["dir"], t["url"])
         return
     tgt = github_target()
     if notes and not tgt:
         sys.exit("GITHUB_REPOSITORY / GITHUB_TOKEN が未設定のため通知できません(stateは更新しません)")
+    targets = new_match_targets(state, ns, now)
+    if tgt:
+        notes = add_snapshot_links(notes, targets, tgt[0], os.environ.get("GITHUB_REF_NAME", "main"))
     for m in notes:
         send_issue(*tgt, m)  # 失敗したら例外で終了 → stateを更新しないので次回再送される
     save_json(p("state.json"), ns)
+    write_snapshots(targets, now)
     append_csv(p("log.csv"), ["time", "ok", "failed", "rooms", "match", "new_match"],
                [[now.isoformat(timespec="seconds"), st["ok"], st["failed"], st["rooms"], st["match"], st["new_match"]]])
     if lifetimes:

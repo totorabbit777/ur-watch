@@ -283,6 +283,60 @@ class T(unittest.TestCase):
         got = watch.fetch_rooms(lambda p, d: [{"name": "x"}, room("A")], "40_2260")
         self.assertEqual([r["id"] for r in got], ["A"])
 
+    # ---- スナップショット ----
+    def test_snapshot_targets_only_new_matching(self):
+        s, _, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), {}, T0)
+        t1 = T0 + timedelta(hours=1)
+        s2, _, _, _, _ = watch.run_once(
+            D, fake({"40_2260": [room("A"), room("B"), room("C", area="50")]}), s, t1)
+        got = watch.new_match_targets(s, s2, t1)
+        self.assertEqual([g["key"] for g in got], ["40_2260:B"])
+        self.assertEqual(got[0]["dir"], "snapshots/2026-12-08/1600_40_2260_B")
+        self.assertTrue(got[0]["url"].startswith("https://www.ur-net.go.jp/"))
+
+    def test_snapshot_none_on_first_run_or_no_change(self):
+        s, _, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), {}, T0)
+        self.assertEqual(watch.new_match_targets({}, s, T0), [])
+        s2, _, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), s, T0 + timedelta(hours=1))
+        self.assertEqual(watch.new_match_targets(s, s2, T0), [])
+
+    def test_snapshot_none_when_danchi_fetch_fails(self):
+        s, _, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), {}, T0)
+        s2, _, _, _, _ = watch.run_once(D, fake({}, fail=("40_2260",)), s, T0 + timedelta(hours=1))
+        self.assertEqual(watch.new_match_targets(s, s2, T0), [])
+
+    def test_snapshot_links_only_on_new_issue(self):
+        s, _, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), {}, T0)
+        t1 = T0 + timedelta(hours=1)
+        s2, notes, _, _, _ = watch.run_once(D, fake({"40_2260": [room("B")]}), s, t1)
+        targets = watch.new_match_targets(s, s2, t1)
+        out = watch.add_snapshot_links(notes, targets, "me/ur-watch", "main")
+        self.assertIn("https://github.com/me/ur-watch/tree/main/snapshots/2026-12-08/1600_40_2260_B", out[0])
+        self.assertNotIn("スナップショット", out[1])  # 消滅Issueには付けない
+        self.assertEqual(watch.add_snapshot_links(notes, [], "me/ur-watch"), notes)
+
+    def test_write_snapshots_creates_info_and_pending(self):
+        import os
+        import tempfile
+        s, _, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), {}, T0)
+        t1 = T0 + timedelta(hours=1)
+        s2, _, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A"), room("B")]}), s, t1)
+        targets = watch.new_match_targets(s, s2, t1)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(watch, "BASE", tmp):
+            pend = watch.write_snapshots(targets, t1)
+            info = json.load(open(os.path.join(tmp, targets[0]["dir"], "info.json"), encoding="utf-8"))
+            self.assertEqual(info["room"]["id"], "B")
+            self.assertEqual(info["captured_at"], t1.isoformat(timespec="seconds"))
+            self.assertEqual(json.load(open(os.path.join(tmp, "pending_snapshots.json")))[0]["key"], "40_2260:B")
+            self.assertEqual(len(pend), 1)
+
+    def test_write_snapshots_empty_writes_nothing(self):
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(watch, "BASE", tmp):
+            self.assertEqual(watch.write_snapshots([], T0), [])
+            self.assertFalse(os.path.exists(os.path.join(tmp, "pending_snapshots.json")))
+
 
 if __name__ == "__main__":
     unittest.main()
