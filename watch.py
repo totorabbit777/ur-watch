@@ -257,7 +257,9 @@ def write_snapshots(targets, now):
 def send_issue(repo, token, note):
     """note の1行目をIssueタイトル、残りを本文にしてIssueを作成する。失敗時は例外。"""
     title, _, body = note.partition("\n\n")
-    payload = json.dumps({"title": title[:250], "body": body[:MAX_BODY] or title}).encode("utf-8")
+    # リポジトリ所有者に割り当てる → GitHubモバイルの「已分配」プッシュが届く
+    payload = json.dumps({"title": title[:250], "body": body[:MAX_BODY] or title,
+                          "assignees": [repo.split("/")[0]]}).encode("utf-8")
     req = urllib.request.Request(
         "https://api.github.com/repos/{}/issues".format(repo), data=payload,
         headers={"Authorization": "Bearer " + token,

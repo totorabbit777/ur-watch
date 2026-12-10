@@ -156,6 +156,7 @@ class T(unittest.TestCase):
         body = json.loads(req.data.decode("utf-8"))
         self.assertEqual(body["title"], "【T】1件")
         self.assertIn("本文", body["body"])
+        self.assertEqual(body["assignees"], ["u"])
 
     def test_send_issue_title_only_and_truncation(self):
         seen = []
