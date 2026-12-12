@@ -1,0 +1,17 @@
+{
+ "captured_at": "2026-12-12T11:30:34+09:00",
+ "key": "40_3410:000010418",
+ "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3410_room.html?JKSS=000010418",
+ "room": {
+  "id": "000010418",
+  "name": "1号棟418号室",
+  "type": "3LDK",
+  "area": "76㎡",
+  "floor": "4階",
+  "rent": "163,000円",
+  "fee": "2,300円",
+  "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3410_room.html?JKSS=000010418",
+  "first_seen": "2026-12-12T11:30:34+09:00",
+  "baseline": false
+ }
+}
