@@ -136,6 +136,13 @@ class T(unittest.TestCase):
         self.assertEqual(len(notes), 1)
         self.assertIn("60件", notes[0].split("\n\n")[0])
 
+    def test_title_names(self):
+        self.assertEqual(watch.title_names(["A"]), "A")
+        self.assertEqual(watch.title_names(["A", "B", "C"]), "A、B、C")
+        self.assertEqual(watch.title_names(["A", "A"]), "A")
+        self.assertEqual(watch.title_names(["A", "B", "C", "D"]), "A、B、C ほか")
+        self.assertEqual(watch.title_names(["A", "B", "A", "C", "B"]), "A、B、C")
+
     def test_send_issue_request(self):
         seen = {}
 
@@ -259,6 +266,8 @@ class T(unittest.TestCase):
         self.assertEqual(len(notes), 2)
         self.assertIn("新着", notes[0].split("\n\n")[0])
         self.assertIn("消滅", notes[1].split("\n\n")[0])
+        self.assertEqual(notes[0].split("\n\n")[0], "🟢【新着】1件 つぐみ台")
+        self.assertEqual(notes[1].split("\n\n")[0], "🔴【消滅】1件 つぐみ台")
         self.assertEqual((st["new_match"], st["gone_match"], len(lt)), (1, 1, 1))
 
     def test_issue_titles_have_marker_symbols(self):

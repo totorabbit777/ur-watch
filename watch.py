@@ -128,6 +128,12 @@ def fmt_gone(d, v, now):
                     fl=v["floor"], rent=v["rent"], sp=span, f=first, g=now.strftime("%m-%d %H:%M")))
 
 
+def title_names(names, limit=3):
+    """団地名を重複なし・出現順に並べ、limit超過分は「ほか」にする。"""
+    uniq = list(dict.fromkeys(names))
+    return "、".join(uniq[:limit]) + (" ほか" if len(uniq) > limit else "")
+
+
 def build_note(title, lines):
     return title + "".join("\n\n" + ln for ln in lines)
 
@@ -186,11 +192,13 @@ def run_once(danchi, post, state, now):
             if cur[k]["baseline"]:
                 ln += "\n※監視に追加する前から公開されていた可能性があります"
             lines.append(ln)
-        notes.append(build_note("🟢【新着】{}件".format(len(lines)), lines))
+        notes.append(build_note("🟢【新着】{}件 {}".format(
+            len(lines), title_names([by_id[k.split(":")[0]]["name"] for k in sorted(new_match)])), lines))
     if gone_match:
         lines = [fmt_gone(by_id[k.split(":")[0]], prev[k], now) for k in gone_match]
         lines.append("※申込済みか取り下げかは判別できません。公開期間には確認間隔（約30分）程度の誤差があります。")
-        notes.append(build_note("🔴【消滅】{}件".format(len(gone_match)), lines))
+        notes.append(build_note("🔴【消滅】{}件 {}".format(
+            len(gone_match), title_names([by_id[k.split(":")[0]]["name"] for k in gone_match])), lines))
     new_state = dict(state)
     new_state["rooms"] = cur
     new_state["scanned"] = sorted(scanned | ok)
