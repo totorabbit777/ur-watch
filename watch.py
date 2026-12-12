@@ -178,7 +178,7 @@ def run_once(danchi, post, state, now):
     if first_run:
         lines = ["60㎡以上の新着空室と、公開終了（消滅）をこのリポジトリのIssueでお知らせします。"]
         lines += [fmt_room(by_id[k.split(":")[0]], cur[k]) for k in sorted(matches_now)]
-        notes.append(build_note("🔵【UR空室ウォッチ】監視開始: 現在の60㎡以上の空室 {}件".format(len(matches_now)), lines))
+        notes.append(build_note("🔵【UR空室ウォッチ】監視開始: 現在の空室 {}件".format(len(matches_now)), lines))
     elif new_match:
         lines = []
         for k in sorted(new_match):
@@ -186,11 +186,11 @@ def run_once(danchi, post, state, now):
             if cur[k]["baseline"]:
                 ln += "\n※監視に追加する前から公開されていた可能性があります"
             lines.append(ln)
-        notes.append(build_note("🟢【UR新着】60㎡以上 {}件".format(len(lines)), lines))
+        notes.append(build_note("🟢【新着】{}件".format(len(lines)), lines))
     if gone_match:
         lines = [fmt_gone(by_id[k.split(":")[0]], prev[k], now) for k in gone_match]
         lines.append("※申込済みか取り下げかは判別できません。公開期間には確認間隔（約30分）程度の誤差があります。")
-        notes.append(build_note("🔴【UR消滅】60㎡以上 {}件（公開期間つき）".format(len(gone_match)), lines))
+        notes.append(build_note("🔴【消滅】{}件".format(len(gone_match)), lines))
     new_state = dict(state)
     new_state["rooms"] = cur
     new_state["scanned"] = sorted(scanned | ok)
