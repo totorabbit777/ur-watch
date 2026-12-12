@@ -35,18 +35,6 @@
    "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3410_room.html?JKSS=000010418",
    "first_seen": "2026-12-12T11:30:34+09:00",
    "baseline": false
-  },
-  "40_3610:000030708": {
-   "id": "000030708",
-   "name": "3号棟708号室",
-   "type": "2DK",
-   "area": "47㎡",
-   "floor": "7階",
-   "rent": "126,000円",
-   "fee": "4,600円",
-   "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3610_room.html?JKSS=000030708",
-   "first_seen": "2026-12-12T11:30:34+09:00",
-   "baseline": false
   }
  },
  "scanned": [
