@@ -1,0 +1,17 @@
+{
+ "captured_at": "2026-12-13T13:00:43+09:00",
+ "key": "40_3120:000041306",
+ "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3120_room.html?JKSS=000041306",
+ "room": {
+  "id": "000041306",
+  "name": "4号棟1306号室",
+  "type": "3DK",
+  "area": "61㎡",
+  "floor": "13階",
+  "rent": "153,300円",
+  "fee": "4,800円",
+  "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3120_room.html?JKSS=000041306",
+  "first_seen": "2026-12-13T13:00:43+09:00",
+  "baseline": false
+ }
+}
