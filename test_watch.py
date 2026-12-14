@@ -53,7 +53,7 @@ class T(unittest.TestCase):
         self.assertIn("1件", notes[0])
         self.assertIn("114,800円", notes[0])
         self.assertIn("78㎡", notes[0])
-        self.assertIn("共益費5,600円", notes[0])
+        self.assertIn("共益費 5,600円", notes[0])
 
     def test_only_new_matching_notified(self):
         s, _, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), {}, T0)
@@ -207,7 +207,7 @@ class T(unittest.TestCase):
     def test_first_run_intro_and_everything_baseline(self):
         s, notes, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A"), room("B", area="45")]}), {}, T0)
         self.assertNotIn("お知らせします", notes[0])
-        self.assertTrue(notes[0].split("\n\n", 1)[1].startswith("**"))  # 説明文なし、1行目から空室情報
+        self.assertTrue(notes[0].split("\n\n", 1)[1].startswith("### "))  # 説明文なし、1行目から空室情報
         self.assertTrue(all(r["baseline"] for r in s["rooms"].values()))
         self.assertEqual(s["scanned"], sorted(d["id"] for d in D))
 
@@ -218,7 +218,7 @@ class T(unittest.TestCase):
         self.assertEqual(len(notes), 1)
         self.assertIn("消滅", notes[0].split("\n\n")[0])
         self.assertIn("3時間30分以上（監視開始前から公開中）", notes[0])
-        self.assertIn("判別できません", notes[0])
+        self.assertNotIn("判別できません", notes[0])
         self.assertEqual(len(lt), 1)
         self.assertEqual(lt[0][1:], ["つぐみ台", "40_2260:A", "3LDK", "78㎡", "114,800円",
                                      T0.isoformat(timespec="seconds"), 210, True])
@@ -231,7 +231,7 @@ class T(unittest.TestCase):
         self.assertEqual(len(notes), 1)
         self.assertNotIn("監視に追加する前", notes[0])
         _, notes, _, _, lt = watch.run_once(D, fake({}), s, T0 + timedelta(hours=1, minutes=45))
-        self.assertIn("公開期間: 約45分", notes[0])
+        self.assertIn("**公開期間**: 約45分", notes[0])
         self.assertEqual((lt[0][7], lt[0][8]), (45, False))
 
     def test_rooms_of_newly_watched_danchi_are_baseline(self):
@@ -239,7 +239,7 @@ class T(unittest.TestCase):
         s2, notes, _, _, _ = watch.run_once(D, fake({"20_3330": [room("X")]}), s, T0 + timedelta(hours=1))
         self.assertTrue(s2["rooms"]["20_3330:X"]["baseline"])
         self.assertEqual(len(notes), 1)
-        self.assertIn("監視に追加する前から公開されていた可能性", notes[0])
+        self.assertNotIn("監視に追加する前", notes[0])
 
     def test_reappeared_room_is_not_baseline_and_restarts_clock(self):
         s, _, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), {}, T0)
@@ -288,12 +288,17 @@ class T(unittest.TestCase):
         title, body = notes[0].split("\n\n", 1)
         self.assertEqual(title, "🟢【新着】No.1 つぐみ台")
         self.assertNotIn("通勤", title)
-        self.assertIn("**No.1 つぐみ台**", body)
-        self.assertIn("通勤: 徒歩 9.0km / 120分｜電車 徒歩5分→A駅→川崎→徒歩8分(計48分)", body)
+        self.assertIn("### No.1 つぐみ台（川崎市多摩区）", body)
+        self.assertIn("- **通勤(徒歩)**: 9.0km / 120分", body)
+        self.assertIn("- **通勤(電車)**: 徒歩5分→A駅→川崎→徒歩8分(計48分)", body)
+
+    def test_walk_only_commute_has_no_train_line(self):
+        items = watch.commute_items({"commute": "徒歩 0.2km / 2分"})
+        self.assertEqual(items, ["- **通勤(徒歩)**: 0.2km / 2分"])
 
     def test_label_without_rank_falls_back_to_name(self):
         self.assertEqual(watch.label({"name": "X"}), "X")
-        self.assertEqual(watch.commute_line({"name": "X"}), "")
+        self.assertEqual(watch.commute_items({"name": "X"}), [])
 
     def test_title_order_follows_danchi_order(self):
         D2 = [dict(D[1], rank=1), dict(D[0], rank=2)]  # 蒲田が先

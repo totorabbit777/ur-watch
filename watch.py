@@ -101,15 +101,31 @@ def label(d):
     return "No.{} {}".format(d["rank"], d["name"]) if d.get("rank") else d["name"]
 
 
-def commute_line(d):
-    return "\n通勤: {}".format(d["commute"]) if d.get("commute") else ""
+def commute_items(d):
+    """通勤の箇条書き行: 徒歩のみ、または徒歩+電車(danchi.jsonのcommuteを「｜電車 」で分割)。"""
+    if not d.get("commute"):
+        return []
+    walk, _, train = d["commute"].partition("｜電車 ")
+    items = ["- **通勤(徒歩)**: {}".format(walk.replace("徒歩 ", "", 1))]
+    if train:
+        items.append("- **通勤(電車)**: {}".format(train))
+    return items
+
+
+def head_lines(d, name, rtype, area, floor, rent, fee=None):
+    mins = "{}分".format(d["min"]) if d["min"] == d["max"] else "{}〜{}分".format(d["min"], d["max"])
+    rent_s = "{}（共益費 {}）".format(rent, fee) if fee else rent
+    return (["### {}（{}）".format(label(d), d["ward"]),
+             "- **部屋**: {} ｜ {} ｜ {} ｜ {}".format(name, rtype, area, floor),
+             "- **家賃**: {}".format(rent_s),
+             "- **川崎駅**: {}".format(mins)]
+            + commute_items(d))
 
 
 def fmt_room(d, r):
-    mins = "{}分".format(d["min"]) if d["min"] == d["max"] else "{}〜{}分".format(d["min"], d["max"])
-    return ("**{n}**（{w}・川崎駅まで{m}）\n{rn} {t} {ar} {fl} 家賃{rent}（共益費{fee}）[詳細]({u}){c}"
-            .format(n=label(d), w=d["ward"], m=mins, rn=r["name"], t=r["type"],
-                    ar=r["area"], fl=r["floor"], rent=r["rent"], fee=r["fee"], u=r["url"], c=commute_line(d)))
+    lines = head_lines(d, r["name"], r["type"], r["area"], r["floor"], r["rent"], r["fee"])
+    lines.append("- [詳細を見る]({})".format(r["url"]))
+    return "\n".join(lines)
 
 
 def fmt_duration(minutes):
@@ -128,14 +144,13 @@ def gone_minutes(v, now):
 
 
 def fmt_gone(d, v, now):
-    mins = "{}分".format(d["min"]) if d["min"] == d["max"] else "{}〜{}分".format(d["min"], d["max"])
     dur = fmt_duration(gone_minutes(v, now))
     span = "{}以上（監視開始前から公開中）".format(dur) if v["baseline"] else "約{}".format(dur)
     first = v["first_seen"][5:16].replace("T", " ")
-    return ("**{n}**（{w}・川崎駅まで{m}）\n{rn} {t} {ar} {fl} 家賃{rent}\n公開期間: {sp}\n発見: {f} ／ 消滅確認: {g}{c}"
-            .format(n=label(d), w=d["ward"], m=mins, rn=v["name"], t=v["type"], ar=v["area"],
-                    fl=v["floor"], rent=v["rent"], sp=span, f=first, g=now.strftime("%m-%d %H:%M"),
-                    c=commute_line(d)))
+    lines = head_lines(d, v["name"], v["type"], v["area"], v["floor"], v["rent"])
+    lines += ["- **公開期間**: {}".format(span),
+              "- **発見**: {} ／ **消滅確認**: {}".format(first, now.strftime("%m-%d %H:%M"))]
+    return "\n".join(lines)
 
 
 def title_names(names, limit=3):
@@ -198,15 +213,11 @@ def run_once(danchi, post, state, now):
     elif new_match:
         lines = []
         for k in sorted(new_match, key=lambda k: (order[k.split(":")[0]], k)):
-            ln = fmt_room(by_id[k.split(":")[0]], cur[k])
-            if cur[k]["baseline"]:
-                ln += "\n※監視に追加する前から公開されていた可能性があります"
-            lines.append(ln)
+            lines.append(fmt_room(by_id[k.split(":")[0]], cur[k]))
         notes.append(build_note("🟢【新着】{}".format(
             title_names([label(by_id[k.split(":")[0]]) for k in sorted(new_match, key=lambda k: (order[k.split(":")[0]], k))])), lines))
     if gone_match:
         lines = [fmt_gone(by_id[k.split(":")[0]], prev[k], now) for k in gone_match]
-        lines.append("※申込済みか取り下げかは判別できません。公開期間には確認間隔（約30分）程度の誤差があります。")
         notes.append(build_note("🔴【消滅】{}".format(
             title_names([label(by_id[k.split(":")[0]]) for k in gone_match])), lines))
     new_state = dict(state)
