@@ -1,16 +1,16 @@
 {
  "rooms": {
-  "40_3120:000090806": {
-   "id": "000090806",
-   "name": "9号棟806号室",
-   "type": "3LDK",
-   "area": "76㎡",
-   "floor": "8階",
-   "rent": "174,600円",
-   "fee": "4,800円",
-   "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3120_room.html?JKSS=000090806",
-   "first_seen": "2026-12-14T14:42:02+09:00",
-   "baseline": true
+  "40_3190:000000309": {
+   "id": "000000309",
+   "name": "309号室",
+   "type": "1DK",
+   "area": "42㎡",
+   "floor": "3階",
+   "rent": "155,200円",
+   "fee": "2,500円",
+   "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3190_room.html?JKSS=000000309",
+   "first_seen": "2026-12-14T17:00:45+09:00",
+   "baseline": false
   }
  },
  "scanned": [
