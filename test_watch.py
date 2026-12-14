@@ -206,7 +206,8 @@ class T(unittest.TestCase):
 
     def test_first_run_intro_and_everything_baseline(self):
         s, notes, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A"), room("B", area="45")]}), {}, T0)
-        self.assertIn("お知らせします", notes[0])
+        self.assertNotIn("お知らせします", notes[0])
+        self.assertTrue(notes[0].split("\n\n", 1)[1].startswith("**"))  # 説明文なし、1行目から空室情報
         self.assertTrue(all(r["baseline"] for r in s["rooms"].values()))
         self.assertEqual(s["scanned"], sorted(d["id"] for d in D))
 

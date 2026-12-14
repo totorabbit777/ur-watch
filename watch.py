@@ -193,8 +193,7 @@ def run_once(danchi, post, state, now):
                   int(gone_minutes(prev[k], now)), prev[k]["baseline"]] for k in gone_match]
     notes = []
     if first_run:
-        lines = ["60㎡以上の新着空室と、公開終了（消滅）をこのリポジトリのIssueでお知らせします。"]
-        lines += [fmt_room(by_id[k.split(":")[0]], cur[k]) for k in sorted(matches_now, key=lambda k: (order[k.split(":")[0]], k))]
+        lines = [fmt_room(by_id[k.split(":")[0]], cur[k]) for k in sorted(matches_now, key=lambda k: (order[k.split(":")[0]], k))]
         notes.append(build_note("🔵【UR空室ウォッチ】監視開始: 現在の空室 {}件".format(len(matches_now)), lines))
     elif new_match:
         lines = []
