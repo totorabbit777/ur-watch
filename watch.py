@@ -96,11 +96,20 @@ def is_match(info):
     return a is not None and a >= MIN_AREA
 
 
+def label(d):
+    """Issueのタイトル・本文用の団地ラベル: 「No.4 団地名」(No未設定なら団地名のみ)。"""
+    return "No.{} {}".format(d["rank"], d["name"]) if d.get("rank") else d["name"]
+
+
+def commute_line(d):
+    return "\n通勤: {}".format(d["commute"]) if d.get("commute") else ""
+
+
 def fmt_room(d, r):
     mins = "{}分".format(d["min"]) if d["min"] == d["max"] else "{}〜{}分".format(d["min"], d["max"])
-    return ("**{n}**（{w}・川崎駅まで{m}）\n{rn} {t} {ar} {fl} 家賃{rent}（共益費{fee}）[詳細]({u})"
-            .format(n=d["name"], w=d["ward"], m=mins, rn=r["name"], t=r["type"],
-                    ar=r["area"], fl=r["floor"], rent=r["rent"], fee=r["fee"], u=r["url"]))
+    return ("**{n}**（{w}・川崎駅まで{m}）\n{rn} {t} {ar} {fl} 家賃{rent}（共益費{fee}）[詳細]({u}){c}"
+            .format(n=label(d), w=d["ward"], m=mins, rn=r["name"], t=r["type"],
+                    ar=r["area"], fl=r["floor"], rent=r["rent"], fee=r["fee"], u=r["url"], c=commute_line(d)))
 
 
 def fmt_duration(minutes):
@@ -123,9 +132,10 @@ def fmt_gone(d, v, now):
     dur = fmt_duration(gone_minutes(v, now))
     span = "{}以上（監視開始前から公開中）".format(dur) if v["baseline"] else "約{}".format(dur)
     first = v["first_seen"][5:16].replace("T", " ")
-    return ("**{n}**（{w}・川崎駅まで{m}）\n{rn} {t} {ar} {fl} 家賃{rent}\n公開期間: {sp}\n発見: {f} ／ 消滅確認: {g}"
-            .format(n=d["name"], w=d["ward"], m=mins, rn=v["name"], t=v["type"], ar=v["area"],
-                    fl=v["floor"], rent=v["rent"], sp=span, f=first, g=now.strftime("%m-%d %H:%M")))
+    return ("**{n}**（{w}・川崎駅まで{m}）\n{rn} {t} {ar} {fl} 家賃{rent}\n公開期間: {sp}\n発見: {f} ／ 消滅確認: {g}{c}"
+            .format(n=label(d), w=d["ward"], m=mins, rn=v["name"], t=v["type"], ar=v["area"],
+                    fl=v["floor"], rent=v["rent"], sp=span, f=first, g=now.strftime("%m-%d %H:%M"),
+                    c=commute_line(d)))
 
 
 def title_names(names, limit=3):
@@ -165,6 +175,7 @@ def run_once(danchi, post, state, now):
             cur[key] = r
         time.sleep(post.delay if hasattr(post, "delay") else 0)
     by_id = {d["id"]: d for d in danchi}
+    order = {d["id"]: i for i, d in enumerate(danchi)}  # 通知はdanchi.jsonの並び(No順)にする
     ok = set(ok_ids)
     appeared = [k for k in cur if k not in prev and k.split(":")[0] in ok]
     gone = [k for k in prev if k not in cur and k.split(":")[0] in ok]
@@ -176,29 +187,29 @@ def run_once(danchi, post, state, now):
         events.append((now, "disappear", k, by_id[did]["name"], v["type"], v["rent"], is_match(v)))
     matches_now = [k for k in cur if is_match(cur[k])]
     new_match = [k for k in appeared if is_match(cur[k])]
-    gone_match = sorted(k for k in gone if is_match(prev[k]))
+    gone_match = sorted((k for k in gone if is_match(prev[k])), key=lambda k: (order[k.split(":")[0]], k))
     lifetimes = [[now.isoformat(timespec="seconds"), by_id[k.split(":")[0]]["name"], k, prev[k]["type"],
                   prev[k]["area"], prev[k]["rent"], prev[k]["first_seen"],
                   int(gone_minutes(prev[k], now)), prev[k]["baseline"]] for k in gone_match]
     notes = []
     if first_run:
         lines = ["60㎡以上の新着空室と、公開終了（消滅）をこのリポジトリのIssueでお知らせします。"]
-        lines += [fmt_room(by_id[k.split(":")[0]], cur[k]) for k in sorted(matches_now)]
+        lines += [fmt_room(by_id[k.split(":")[0]], cur[k]) for k in sorted(matches_now, key=lambda k: (order[k.split(":")[0]], k))]
         notes.append(build_note("🔵【UR空室ウォッチ】監視開始: 現在の空室 {}件".format(len(matches_now)), lines))
     elif new_match:
         lines = []
-        for k in sorted(new_match):
+        for k in sorted(new_match, key=lambda k: (order[k.split(":")[0]], k)):
             ln = fmt_room(by_id[k.split(":")[0]], cur[k])
             if cur[k]["baseline"]:
                 ln += "\n※監視に追加する前から公開されていた可能性があります"
             lines.append(ln)
-        notes.append(build_note("🟢【新着】{}件 {}".format(
-            len(lines), title_names([by_id[k.split(":")[0]]["name"] for k in sorted(new_match)])), lines))
+        notes.append(build_note("🟢【新着】{}".format(
+            title_names([label(by_id[k.split(":")[0]]) for k in sorted(new_match, key=lambda k: (order[k.split(":")[0]], k))])), lines))
     if gone_match:
         lines = [fmt_gone(by_id[k.split(":")[0]], prev[k], now) for k in gone_match]
         lines.append("※申込済みか取り下げかは判別できません。公開期間には確認間隔（約30分）程度の誤差があります。")
-        notes.append(build_note("🔴【消滅】{}件 {}".format(
-            len(gone_match), title_names([by_id[k.split(":")[0]]["name"] for k in gone_match])), lines))
+        notes.append(build_note("🔴【消滅】{}".format(
+            title_names([label(by_id[k.split(":")[0]]) for k in gone_match])), lines))
     new_state = dict(state)
     new_state["rooms"] = cur
     new_state["scanned"] = sorted(scanned | ok)

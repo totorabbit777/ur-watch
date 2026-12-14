@@ -7,7 +7,8 @@ import watch
 
 JST = timezone(timedelta(hours=9))
 T0 = datetime(2026, 12, 8, 15, 0, tzinfo=JST)
-D = [{"id": "40_2260", "name": "つぐみ台", "ward": "川崎市多摩区", "min": 48, "max": 48},
+D = [{"id": "40_2260", "name": "つぐみ台", "ward": "川崎市多摩区", "min": 48, "max": 48, "rank": 1,
+      "commute": "徒歩 9.0km / 120分｜電車 徒歩5分→A駅→川崎→徒歩8分(計48分)"},
      {"id": "20_3330", "name": "蒲田駅前ハイツ", "ward": "大田区", "min": 9, "max": 9}]
 
 
@@ -266,8 +267,8 @@ class T(unittest.TestCase):
         self.assertEqual(len(notes), 2)
         self.assertIn("新着", notes[0].split("\n\n")[0])
         self.assertIn("消滅", notes[1].split("\n\n")[0])
-        self.assertEqual(notes[0].split("\n\n")[0], "🟢【新着】1件 つぐみ台")
-        self.assertEqual(notes[1].split("\n\n")[0], "🔴【消滅】1件 つぐみ台")
+        self.assertEqual(notes[0].split("\n\n")[0], "🟢【新着】No.1 つぐみ台")
+        self.assertEqual(notes[1].split("\n\n")[0], "🔴【消滅】No.1 つぐみ台")
         self.assertEqual((st["new_match"], st["gone_match"], len(lt)), (1, 1, 1))
 
     def test_issue_titles_have_marker_symbols(self):
@@ -279,6 +280,25 @@ class T(unittest.TestCase):
         self.assertTrue(gone[0].startswith("🔴"))
         _, alert, _, _, _ = watch.run_once(D, fake({}, fail=("40_2260", "20_3330")), s, T0 + timedelta(hours=3))
         self.assertTrue(alert[0].startswith("⚠️"))
+
+    def test_no_label_in_title_and_commute_in_body(self):
+        s, _, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A")]}), {}, T0)
+        _, notes, _, _, _ = watch.run_once(D, fake({"40_2260": [room("A"), room("B")]}), s, T0 + timedelta(hours=1))
+        title, body = notes[0].split("\n\n", 1)
+        self.assertEqual(title, "🟢【新着】No.1 つぐみ台")
+        self.assertNotIn("通勤", title)
+        self.assertIn("**No.1 つぐみ台**", body)
+        self.assertIn("通勤: 徒歩 9.0km / 120分｜電車 徒歩5分→A駅→川崎→徒歩8分(計48分)", body)
+
+    def test_label_without_rank_falls_back_to_name(self):
+        self.assertEqual(watch.label({"name": "X"}), "X")
+        self.assertEqual(watch.commute_line({"name": "X"}), "")
+
+    def test_title_order_follows_danchi_order(self):
+        D2 = [dict(D[1], rank=1), dict(D[0], rank=2)]  # 蒲田が先
+        s, _, _, _, _ = watch.run_once(D2, fake({}), {}, T0)
+        _, notes, _, _, _ = watch.run_once(D2, fake({"40_2260": [room("A")], "20_3330": [room("A")]}), s, T0 + timedelta(hours=1))
+        self.assertEqual(notes[0].split("\n\n")[0], "🟢【新着】No.1 蒲田駅前ハイツ、No.2 つぐみ台")
 
     def test_fmt_duration(self):
         for m, exp in [(0, "0分"), (5, "5分"), (59, "59分"), (60, "1時間0分"), (150, "2時間30分"),
