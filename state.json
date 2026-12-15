@@ -1,5 +1,18 @@
 {
- "rooms": {},
+ "rooms": {
+  "40_4270:000001709": {
+   "id": "000001709",
+   "name": "1709号室",
+   "type": "1LDK",
+   "area": "40㎡",
+   "floor": "17階",
+   "rent": "222,500円",
+   "fee": "17,600円",
+   "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_4270_room.html?JKSS=000001709",
+   "first_seen": "2026-12-15T19:00:30+09:00",
+   "baseline": false
+  }
+ },
  "scanned": [
   "20_1960",
   "20_2910",
