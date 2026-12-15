@@ -1,0 +1,17 @@
+{
+ "captured_at": "2026-12-15T11:00:48+09:00",
+ "key": "40_2050:000200202",
+ "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_2050_room.html?JKSS=000200202",
+ "room": {
+  "id": "000200202",
+  "name": "2号棟202号室",
+  "type": "2LDK",
+  "area": "63㎡",
+  "floor": "2階",
+  "rent": "131,700円",
+  "fee": "4,700円",
+  "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_2050_room.html?JKSS=000200202",
+  "first_seen": "2026-12-15T11:00:48+09:00",
+  "baseline": false
+ }
+}
