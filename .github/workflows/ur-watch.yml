@@ -17,6 +17,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main  # 排队的运行も、起動時点ではなく実行開始時点の最新mainから始める
 
       - uses: actions/setup-python@v5
         with:
