@@ -1,9 +1,7 @@
 name: ur-watch
 
 on:
-  schedule:
-    - cron: "7,37 * * * *"
-  workflow_dispatch:
+  workflow_dispatch:  # 定時実行はcron-job.org(8:01〜22:31 JST、1分・31分)から起動する
 
 permissions:
   contents: write
