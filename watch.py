@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# UR賃貸 空室ウォッチャー: 床面積60㎡以上の新着・消滅をGitHub Issueで通知する
+# UR賃貸 空室ウォッチャー: 床面積55㎡以上の新着・消滅をGitHub Issueで通知する
 import argparse
 import csv
 import fcntl
@@ -19,7 +19,7 @@ SITE = "https://www.ur-net.go.jp"
 JST = timezone(timedelta(hours=9))
 PAGE = 10
 MAX_ROOMS = 200
-MIN_AREA = 60  # 監視対象: 床面積60㎡以上(間取りは問わない)
+MIN_AREA = 55  # 監視対象: 床面積55㎡以上(間取りは問わない)
 ALERT_INTERVAL = 6 * 3600
 MAX_BODY = 60000  # Issue本文の上限は65536文字
 SNAP_DIR = "snapshots"  # 新着空室の詳細ページのスナップショット置き場
@@ -241,7 +241,7 @@ def snapshot_dir(now, key):
 
 
 def new_match_targets(prev_state, new_state, now):
-    """今回新しく現れた60㎡以上の部屋のスナップショット対象。初回(監視開始時)は対象外。"""
+    """今回新しく現れた55㎡以上の部屋のスナップショット対象。初回(監視開始時)は対象外。"""
     if "rooms" not in prev_state:
         return []
     prev = prev_state["rooms"]

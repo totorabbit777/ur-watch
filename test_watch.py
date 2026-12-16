@@ -36,7 +36,7 @@ def fake(table, fail=()):
 
 class T(unittest.TestCase):
     def test_match_rule_by_area(self):
-        for a, exp in [("60㎡", True), ("59.9㎡", False), ("76㎡", True), ("60.5㎡", True), ("45㎡", False),
+        for a, exp in [("55㎡", True), ("54.9㎡", False), ("60㎡", True), ("59.9㎡", True), ("76㎡", True), ("55.5㎡", True), ("45㎡", False),
                        ("", False), ("㎡", False), (" 61㎡", True)]:
             self.assertEqual(watch.is_match({"area": a}), exp, a)
 
