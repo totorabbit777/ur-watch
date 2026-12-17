@@ -11,6 +11,18 @@
    "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3400_room.html?JKSS=000000518",
    "first_seen": "2026-12-16T11:01:11+09:00",
    "baseline": false
+  },
+  "40_3190:000000207": {
+   "id": "000000207",
+   "name": "207号室",
+   "type": "1DK",
+   "area": "41㎡",
+   "floor": "2階",
+   "rent": "138,100円",
+   "fee": "2,500円",
+   "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3190_room.html?JKSS=000000207",
+   "first_seen": "2026-12-17T15:01:16+09:00",
+   "baseline": false
   }
  },
  "scanned": [
