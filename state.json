@@ -11,18 +11,6 @@
    "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3400_room.html?JKSS=000000518",
    "first_seen": "2026-12-16T11:01:11+09:00",
    "baseline": false
-  },
-  "40_3610:000040309": {
-   "id": "000040309",
-   "name": "4号棟309号室",
-   "type": "2DK",
-   "area": "47㎡",
-   "floor": "3階",
-   "rent": "121,300円",
-   "fee": "4,600円",
-   "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3610_room.html?JKSS=000040309",
-   "first_seen": "2026-12-16T11:01:11+09:00",
-   "baseline": false
   }
  },
  "scanned": [
