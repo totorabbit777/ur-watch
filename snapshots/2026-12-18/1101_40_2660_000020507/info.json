@@ -1,0 +1,17 @@
+{
+ "captured_at": "2026-12-18T11:01:31+09:00",
+ "key": "40_2660:000020507",
+ "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_2660_room.html?JKSS=000020507",
+ "room": {
+  "id": "000020507",
+  "name": "2号棟507号室",
+  "type": "3DK",
+  "area": "61㎡",
+  "floor": "5階",
+  "rent": "167,000円",
+  "fee": "3,900円",
+  "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_2660_room.html?JKSS=000020507",
+  "first_seen": "2026-12-18T11:01:31+09:00",
+  "baseline": false
+ }
+}
