@@ -1,0 +1,17 @@
+{
+ "captured_at": "2026-12-19T17:01:14+09:00",
+ "key": "40_3120:000080307",
+ "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3120_room.html?JKSS=000080307",
+ "room": {
+  "id": "000080307",
+  "name": "8号棟307号室",
+  "type": "3LDK",
+  "area": "71㎡",
+  "floor": "3階",
+  "rent": "170,100円",
+  "fee": "4,800円",
+  "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3120_room.html?JKSS=000080307",
+  "first_seen": "2026-12-19T17:01:14+09:00",
+  "baseline": false
+ }
+}
