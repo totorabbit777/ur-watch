@@ -1,0 +1,17 @@
+{
+ "captured_at": "2026-12-19T11:01:33+09:00",
+ "key": "40_3020:000080701",
+ "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3020_room.html?JKSS=000080701",
+ "room": {
+  "id": "000080701",
+  "name": "8号棟701号室",
+  "type": "2DK",
+  "area": "57㎡",
+  "floor": "7階",
+  "rent": "172,600円",
+  "fee": "3,100円",
+  "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3020_room.html?JKSS=000080701",
+  "first_seen": "2026-12-19T11:01:33+09:00",
+  "baseline": false
+ }
+}

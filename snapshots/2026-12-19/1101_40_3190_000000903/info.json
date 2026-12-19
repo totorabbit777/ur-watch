@@ -1,0 +1,17 @@
+{
+ "captured_at": "2026-12-19T11:01:33+09:00",
+ "key": "40_3190:000000903",
+ "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3190_room.html?JKSS=000000903",
+ "room": {
+  "id": "000000903",
+  "name": "903号室",
+  "type": "3LDK",
+  "area": "75㎡",
+  "floor": "9階",
+  "rent": "241,200円",
+  "fee": "2,500円",
+  "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3190_room.html?JKSS=000000903",
+  "first_seen": "2026-12-19T11:01:33+09:00",
+  "baseline": false
+ }
+}
