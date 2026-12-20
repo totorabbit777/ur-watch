@@ -1,0 +1,17 @@
+{
+ "captured_at": "2026-12-20T19:01:16+09:00",
+ "key": "40_3400:000000518",
+ "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3400_room.html?JKSS=000000518",
+ "room": {
+  "id": "000000518",
+  "name": "518号室",
+  "type": "3LDK",
+  "area": "72㎡",
+  "floor": "5階",
+  "rent": "229,200円",
+  "fee": "5,100円",
+  "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3400_room.html?JKSS=000000518",
+  "first_seen": "2026-12-20T19:01:16+09:00",
+  "baseline": false
+ }
+}

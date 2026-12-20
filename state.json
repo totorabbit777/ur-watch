@@ -1,5 +1,29 @@
 {
  "rooms": {
+  "40_3400:000000518": {
+   "id": "000000518",
+   "name": "518号室",
+   "type": "3LDK",
+   "area": "72㎡",
+   "floor": "5階",
+   "rent": "229,200円",
+   "fee": "5,100円",
+   "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3400_room.html?JKSS=000000518",
+   "first_seen": "2026-12-20T19:01:16+09:00",
+   "baseline": false
+  },
+  "40_4270:000001007": {
+   "id": "000001007",
+   "name": "1007号室",
+   "type": "1DK",
+   "area": "33㎡",
+   "floor": "10階",
+   "rent": "172,000円",
+   "fee": "17,600円",
+   "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_4270_room.html?JKSS=000001007",
+   "first_seen": "2026-12-20T19:01:16+09:00",
+   "baseline": false
+  },
   "40_4270:000001505": {
    "id": "000001505",
    "name": "1505号室",
@@ -22,6 +46,18 @@
    "fee": "17,600円",
    "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_4270_room.html?JKSS=000001709",
    "first_seen": "2026-12-20T15:01:15+09:00",
+   "baseline": false
+  },
+  "40_2460:000010408": {
+   "id": "000010408",
+   "name": "1号棟408号室",
+   "type": "2LDK",
+   "area": "59㎡",
+   "floor": "4階",
+   "rent": "134,000円",
+   "fee": "4,200円",
+   "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_2460_room.html?JKSS=000010408",
+   "first_seen": "2026-12-20T19:01:16+09:00",
    "baseline": false
   }
  },

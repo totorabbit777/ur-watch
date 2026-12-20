@@ -1,0 +1,17 @@
+{
+ "captured_at": "2026-12-20T19:01:16+09:00",
+ "key": "40_2460:000010408",
+ "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_2460_room.html?JKSS=000010408",
+ "room": {
+  "id": "000010408",
+  "name": "1号棟408号室",
+  "type": "2LDK",
+  "area": "59㎡",
+  "floor": "4階",
+  "rent": "134,000円",
+  "fee": "4,200円",
+  "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_2460_room.html?JKSS=000010408",
+  "first_seen": "2026-12-20T19:01:16+09:00",
+  "baseline": false
+ }
+}
