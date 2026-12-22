@@ -11,6 +11,18 @@
    "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_4270_room.html?JKSS=000001007",
    "first_seen": "2026-12-21T17:01:35+09:00",
    "baseline": false
+  },
+  "40_1370:000010501": {
+   "id": "000010501",
+   "name": "501号室",
+   "type": "3LDK",
+   "area": "58㎡",
+   "floor": "5階",
+   "rent": "102,000円",
+   "fee": "5,000円",
+   "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_1370_room.html?JKSS=000010501",
+   "first_seen": "2026-12-22T13:01:21+09:00",
+   "baseline": false
   }
  },
  "scanned": [
