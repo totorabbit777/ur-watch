@@ -1,0 +1,17 @@
+{
+ "captured_at": "2026-12-25T11:01:17+09:00",
+ "key": "40_3120:000051306",
+ "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3120_room.html?JKSS=000051306",
+ "room": {
+  "id": "000051306",
+  "name": "5号棟1306号室",
+  "type": "1LDK",
+  "area": "55㎡",
+  "floor": "13階",
+  "rent": "140,200円",
+  "fee": "4,800円",
+  "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_3120_room.html?JKSS=000051306",
+  "first_seen": "2026-12-25T11:01:17+09:00",
+  "baseline": false
+ }
+}

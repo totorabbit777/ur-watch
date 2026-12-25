@@ -1,0 +1,17 @@
+{
+ "captured_at": "2026-12-25T11:01:17+09:00",
+ "key": "40_2600:000000811",
+ "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_2600_room.html?JKSS=000000811",
+ "room": {
+  "id": "000000811",
+  "name": "811号室",
+  "type": "2LDK",
+  "area": "63㎡",
+  "floor": "8階",
+  "rent": "161,200円",
+  "fee": "4,100円",
+  "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_2600_room.html?JKSS=000000811",
+  "first_seen": "2026-12-25T11:01:17+09:00",
+  "baseline": false
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "captured_at": "2026-12-25T11:01:17+09:00",
+ "key": "40_4220:000011302",
+ "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_4220_room.html?JKSS=000011302",
+ "room": {
+  "id": "000011302",
+  "name": "1号棟1302号室",
+  "type": "2DK",
+  "area": "55㎡",
+  "floor": "13階",
+  "rent": "120,200円",
+  "fee": "4,400円",
+  "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_4220_room.html?JKSS=000011302",
+  "first_seen": "2026-12-25T11:01:17+09:00",
+  "baseline": false
+ }
+}
