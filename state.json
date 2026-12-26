@@ -35,18 +35,6 @@
    "url": "https://www.ur-net.go.jp/chintai/kanto/kanagawa/40_4270_room.html?JKSS=000001505",
    "first_seen": "2026-12-26T13:01:18+09:00",
    "baseline": false
-  },
-  "20_1960:000201230": {
-   "id": "000201230",
-   "name": "2号棟1230号室",
-   "type": "1K",
-   "area": "43㎡",
-   "floor": "12階",
-   "rent": "103,100円",
-   "fee": "3,800円",
-   "url": "https://www.ur-net.go.jp/chintai/kanto/tokyo/20_1960_room.html?JKSS=000201230",
-   "first_seen": "2026-12-26T13:01:18+09:00",
-   "baseline": false
   }
  },
  "scanned": [
